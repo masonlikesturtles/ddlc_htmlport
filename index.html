@@ -1,0 +1,339 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>DDLC (web)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<style>
+@font-face{font-family:Aller;src:url(assets/gui/font/Aller_Rg.ttf)}
+@font-face{font-family:Riffic;src:url(assets/gui/font/RifficFree-Bold.ttf)}
+html,body{margin:0;height:100%;background:#fdd9ee;overflow:hidden;font-family:Aller,sans-serif;user-select:none;-webkit-user-select:none;touch-action:manipulation;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+#side{position:fixed;inset:-400px;background:#fff url(assets/gui/menu_bg.png) 0 0 repeat;animation:sidedrift 8s linear infinite;z-index:0;pointer-events:none}
+@keyframes sidedrift{to{transform:translate(-200px,-200px)}}
+@media (prefers-reduced-motion:reduce){#side{animation:none}}
+#stage{z-index:1;position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;overflow:hidden;background:#000}
+#bg,#spr,#ov,#menu,#gate,#mm,#sp,#end{position:absolute;inset:0}
+#bg{background-size:cover;background-position:center}
+.sp{position:absolute;bottom:-22px;width:768px;height:768px}
+.sp>div{position:absolute;left:0;top:0;width:960px;height:960px;transform:scale(.8);transform-origin:0 0}
+.sp img{position:absolute}
+
+#box{position:absolute;left:150px;right:150px;bottom:20px;height:190px;background:rgba(255,222,240,.93);border:3px solid #bb5599;border-radius:14px;padding:46px 30px 0;font-size:27px;color:#331122;box-sizing:border-box;display:none;white-space:pre-wrap}
+#nm{position:absolute;left:18px;top:-24px;background:#ffbde1;border:3px solid #bb5599;border-radius:10px;padding:3px 22px;font:700 26px Riffic,sans-serif;color:#fff;text-shadow:2px 2px 0 #bb5599,-2px -2px 0 #bb5599,2px -2px 0 #bb5599,-2px 2px 0 #bb5599}
+#menu{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;background:rgba(0,0,0,.35)}
+#menu div,.btn{background:#ffe6f4;border:3px solid #bb5599;border-radius:10px;padding:16px 30px;min-width:520px;max-width:900px;text-align:center;font-size:24px;color:#331122;cursor:pointer;box-sizing:border-box}
+#menu div:hover,.btn:hover{background:#fff}
+#menu p{color:#fff;font-size:26px;margin:0 0 8px;text-shadow:0 0 4px #000}
+#cm{position:absolute;left:10px;top:8px;z-index:50;font:24px monospace;color:#fff;text-shadow:1px 1px 0 #000,-1px -1px 0 #000;cursor:pointer}
+#cm span{display:block;margin-top:8px;padding:6px 0}#cm .gone{color:#f88}
+#skip{position:absolute;right:12px;top:8px;z-index:50;font:24px monospace;padding:6px;color:#fff;text-shadow:1px 1px 0 #000;cursor:pointer}
+
+#gate{background:#000;color:#fff;z-index:100;display:flex;align-items:center;justify-content:center;font-size:30px;cursor:pointer}
+#sp{background:#fff;z-index:90;display:none}
+#sp img{position:absolute;inset:0;width:1280px;height:720px;opacity:0;transition:opacity .5s}
+#sp #wt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:#000;font-size:24px;opacity:0;transition:opacity .5s;white-space:pre-wrap}
+#mm{z-index:80;display:none;overflow:hidden;background:#fff}
+#mm .a{position:absolute}
+#mbg{width:1380px;height:1320px;background:url(assets/gui/menu_bg.png) 0 0 no-repeat;left:0;top:0}
+#mnav{inset:0}#mnav>img{position:absolute;left:0;top:0;width:1280px;height:720px}
+#mbtns{position:absolute;left:80px;top:372px;display:flex;flex-direction:column;gap:2px}
+#mbtns div{font-size:30px;color:#fff;text-shadow:2px 0 #b59,-2px 0 #b59,0 2px #b59,0 -2px #b59,1px 1px #b59,-1px -1px #b59,1px -1px #b59,-1px 1px #b59;padding:4px 0;cursor:pointer;transition:color .15s}
+#mbtns div:hover{color:#ffe6f4;text-shadow:2px 0 #f6c,-2px 0 #f6c,0 2px #f6c,0 -2px #f6c,1px 1px #f6c,-1px -1px #f6c,1px -1px #f6c,-1px 1px #f6c}
+#mfade{inset:0;background:#fff;pointer-events:none}
+#dlg{position:absolute;inset:0;z-index:120;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center}
+#dlg>div{background:#ffe6f4;border:4px solid #bb5599;border-radius:14px;padding:30px 44px;max-width:760px;text-align:center;font-size:24px;color:#331122;display:flex;flex-direction:column;gap:18px;align-items:center}
+#dlg input[type=text]{font-size:26px;padding:8px;border:3px solid #bb5599;border-radius:8px;text-align:center;width:360px}
+#dlg .row{display:flex;gap:16px}#dlg .btn{min-width:120px;padding:10px 24px}
+#cm,#skip{z-index:85}#stage.menu #cm{top:auto;bottom:8px;display:flex;flex-direction:column-reverse}#stage.menu #skip{display:none}
+</style></head><body>
+<div id="side"></div>
+<div id="stage">
+ <div id="bg"></div><div id="spr"></div><div id="ov"></div>
+ <div id="box"><div id="nm"></div><span id="tx"></span></div>
+ <div id="menu" style="display:none"></div>
+ <div id="cm"></div><div id="skip">[ skip: off ]</div>
+ <div id="sp"><img id="s1" src="assets/bg/splash.png"><div id="wt"></div></div>
+ <div id="mm">
+  <div id="mbg" class="a"></div><div id="ay" class="a"></div><div id="an" class="a"></div>
+  <div id="mnav" class="a"><img src="assets/gui/overlay/main_menu.png"><div id="mbtns"></div></div>
+  <div id="pt"></div><div id="logo" class="a"></div><div id="as" class="a"></div><div id="am" class="a"></div><div id="mfade"></div>
+ </div>
+ <div id="dlg"><div><div id="dm"></div><input type="text" id="di" maxlength="14" style="display:none"><div class="row" id="db"></div></div></div>
+ <div id="gate">Click to start</div>
+ <div id="end" style="display:none;z-index:101;background:#000;color:#fff;align-items:center;justify-content:center;flex-direction:column;gap:20px;font-size:26px"><div>The game has closed.</div><div class="btn" onclick="location.reload()">Relaunch</div></div>
+</div>
+<script>window.STORY={labels:{},images:{},chars:{},audio:{},defaults:[],transforms:{}}</script>
+<script src="story/00-config.js"></script>
+<script src="story/01-images.js"></script>
+<script src="story/labels/credits.js"></script>
+<script src="story/labels/script.js"></script>
+<script src="story/labels/script-ch0.js"></script>
+<script src="story/labels/script-ch1.js"></script>
+<script src="story/labels/script-ch10.js"></script>
+<script src="story/labels/script-ch2.js"></script>
+<script src="story/labels/script-ch20.js"></script>
+<script src="story/labels/script-ch21.js"></script>
+<script src="story/labels/script-ch22.js"></script>
+<script src="story/labels/script-ch23.js"></script>
+<script src="story/labels/script-ch3.js"></script>
+<script src="story/labels/script-ch30.js"></script>
+<script src="story/labels/script-ch4.js"></script>
+<script src="story/labels/script-ch40.js"></script>
+<script src="story/labels/script-ch5.js"></script>
+<script src="story/labels/script-exclusives-natsuki.js"></script>
+<script src="story/labels/script-exclusives-sayori.js"></script>
+<script src="story/labels/script-exclusives-yuri.js"></script>
+<script src="story/labels/script-exclusives2-natsuki.js"></script>
+<script src="story/labels/script-exclusives2-yuri.js"></script>
+<script src="story/labels/script-poemresponses.js"></script>
+<script src="story/labels/script-poemresponses2.js"></script>
+<script>
+// Minimal Ren'Py-subset interpreter for the compiled DDLC story.
+// Minimal Ren'Py-subset interpreter for the compiled DDLC story.
+// Minimal Ren'Py-subset interpreter for the compiled DDLC story.
+// Minimal Ren'Py-subset interpreter for the compiled DDLC story.
+// Minimal Ren'Py-subset interpreter for the compiled DDLC story.
+// Minimal Ren'Py-subset interpreter for the compiled DDLC story.
+// Minimal Ren'Py-subset interpreter for the compiled DDLC story.
+// Minimal Ren'Py-subset interpreter for the compiled DDLC story.
+// Minimal Ren'Py-subset interpreter for the compiled DDLC story.
+// Minimal Ren'Py-subset interpreter for the compiled DDLC story.
+// Minimal Ren'Py-subset interpreter for the compiled DDLC story.
+// Minimal Ren'Py-subset interpreter for the compiled DDLC story.
+// Minimal Ren'Py-subset interpreter for the compiled DDLC story.
+// Minimal Ren'Py-subset interpreter for the compiled DDLC story.
+function Engine(story, ui, store) {
+  if (!Array.prototype.remove) Object.defineProperty(Array.prototype, "remove", { value: function (x) { const i = this.indexOf(x); if (i >= 0) this.splice(i, 1); }, enumerable: false });
+  const E = this, S = story;
+  const sink = new Proxy(function () {}, { get: () => sink, set: () => true, apply: () => sink });
+  const P = JSON.parse(store.getItem("ddlc_p") || "{}");
+  if (!Array.isArray(P.missing)) P.missing = [];
+  const sig = (t, l) => ({ sig: t, l });
+  const R = {
+    random: { randint: (a, b) => a + Math.floor(Math.random() * (b - a + 1)), random: Math.random, choice: a => a[Math.floor(Math.random() * a.length)] },
+    file(p) { const m = /(\w+)\.chr/.exec(p); if (m && P.missing.includes(m[1])) throw new Error("missing " + p); return { read() { return "" } }; },
+    jump(l) { throw sig("jump", l); },
+    full_restart() { throw sig("end"); },
+    save_persistent() { E.save(); },
+    quit() { throw sig("end"); },
+    has(c, x) { return c == null ? false : typeof c === "string" ? c.includes(x) : Array.isArray(c) ? c.includes(x) : x in c; },
+    iter(x) { return typeof x === "number" ? [...Array(x).keys()] : x; },
+    eval: x => ev(String(x)), exec: x => run_py(String(x)),
+    music: sink, sound: sink,
+  };
+  const rp = new Proxy(R, { get: (t, k) => k in t ? t[k] : sink });
+  const fns = {
+    persistent: P, renpy: rp, config: new Proxy({ developer: false }, { get: (t, k) => k in t ? t[k] : false, set: (t, k, v) => (t[k] = v, true) }),
+    style: sink, gui: sink, store: sink, audio: sink, preferences: sink, Function: sink,
+    str: String, int: x => parseInt(x) || 0, len: x => x.length, range: (a, b) => b === undefined ? [...Array(a).keys()] : Array.from({ length: Math.max(0, b - a) }, (_, i) => a + i), random: { choice: a => a[Math.floor(Math.random() * a.length)], randint: (a, b) => a + Math.floor(Math.random() * (b - a + 1)), random: Math.random, shuffle: a => a.sort(() => Math.random() - .5) }, list: x => Array.from(x),
+    pause: () => {}, restart_interaction: () => {}, renpy_input: sink,
+    delete_character: n => { if (!P.missing.includes(n)) P.missing.push(n); E.save(); ui.chars && ui.chars(); },
+    restore_char: n => { P.missing = P.missing.filter(x => x != n); E.save(); ui.chars && ui.chars(); },
+    restore_all_characters: () => { P.missing.length = 0; E.save(); },
+    restore_relevant_characters: () => {
+      fns.restore_all_characters(); const p = P.playthrough;
+      if (p == 1 || p == 2) fns.delete_character("sayori");
+      if (p == 3) ["sayori", "natsuki", "yuri"].forEach(fns.delete_character);
+      if (p == 4) fns.delete_character("monika");
+    },
+    glitchtext: n => { const c = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!?@#$%&*"; let s = ""; for (let i = 0; i < n; i++) s += c[Math.floor(Math.random() * c.length)]; return s; },
+    datetime: { datetime: { now: () => Date.now() / 1000 } },
+    _window_hide: () => {}, _window_show: () => {}, renpy_notify: () => {},
+    delete_all_saves: () => {}, get_pos: () => 0,
+  };
+  const Vt = {};
+  const V = new Proxy(Vt, {
+    has: () => true,
+    get: (t, k) => k in t ? t[k] : k in fns ? fns[k] : (typeof k === "string" && k in globalThis) ? globalThis[k] : undefined,
+    set: (t, k, v) => (t[k] = v, true),
+  });
+  E.V = V; E.P = P; E.fns = fns;
+  const mk = src => new Function("V", "R", "with(V){" + src + "}");
+  function ev(x) { try { return mk("return (" + x + ")")(V, R); } catch (e) { return undefined; } }
+  function run_py(src) { mk(src)(V, R); }
+  E.resumeLabel = () => { const al = P.autoload; if (!al || !S.labels[al]) return "start"; if ((P.yuri_kill | 0) > 0 && al === "yuri_kill_2") P.yuri_kill += 200; return al; };
+  E.save = () => { try { store.setItem("ddlc_p", JSON.stringify(P)); } catch (e) {} };
+
+  let stack = [], sprites = {}, over = {};
+  const interp = t => t.replace(/\[\[/g, "\u0001").replace(/\[(\w+)\]/g, (m, k) => V[k] == null ? "" : V[k]).replace(/\u0001/g, "[")
+    .replace(/\{[^}]*\}/g, "").replace(/\\"/g, '"').replace(/\\'/g, "'").replace(/\\n/g, "\n");
+  const pushLabel = (l, call) => { if (!S.labels[l]) { console.warn("missing label", l); return; } stack.push({ n: S.labels[l], i: 0, call, label: l }); };
+  const imgFor = core => {
+    for (let k = core.length; k > 0; k--) {
+      let im = S.images[core.slice(0, k).join(" ")], d = 0, p = {};
+      while (im && im.ref && d++ < 4) { p = Object.assign({}, im.p || {}, p); im = S.images[im.ref]; }
+      if (im) return d ? Object.assign({}, im, { p: Object.assign({}, im.p || {}, p) }) : im;
+    }
+  };
+  const posX = p => { const tt = (S.transforms || {})[p]; if (tt && tt.xcenter != null) return tt.xcenter / 1280; const m = /^[tlrh](\d)(\d)$/.exec(p); if (!m) return null; const n = +m[1], i = +m[2] - 1; return ({ 1: [.5], 2: [.3125, .6875], 3: [.1875, .5, .8125], 4: [.15625, .38516, .61406, .84375] })[n][i]; };
+  E.stats = { says: 0, errors: 0 }; E.where = () => stack.map(f => f.label || "-").join(">");
+
+  E.start = async function (label) {
+    for (const [t, ex] of S.defaults) {
+      const v = ev(ex);
+      if (t.startsWith("persistent.")) { const k = t.slice(11); if (P[k] === undefined) P[k] = v; }
+      else if (!(t in Vt)) Vt[t] = v;
+    }
+    for (const k of ["s", "n", "y"]) { if (typeof Vt[k + "_appeal"] !== "number") Vt[k + "_appeal"] = 0; if (!Array.isArray(Vt[k + "_poemappeal"])) Vt[k + "_poemappeal"] = [0, 0, 0, 0, 0, 0]; }
+    if (!Array.isArray(Vt.poemwinner)) Vt.poemwinner = ["", "", "", "", "", ""];
+    P.playthrough = P.playthrough || 0; P.playername = P.playername || ""; Vt.player = P.playername;
+    stack = []; pushLabel(label || "start", true);
+    while (true) {
+      try { if (await loop() === "end") { E.save(); return; } } catch (e) {
+        if (e && e.sig === "jump") { while (stack.length) { const f = stack.pop(); if (f.call) { pushLabel(e.l, true); break; } } if (!stack.length) pushLabel(e.l, true); }
+        else if (e && e.sig === "end") { E.save(); return; } else { console.error(e); E.stats.errors++; }
+      }
+    }
+  };
+  let idle = 0;
+  async function loop() {
+    while (stack.length) {
+      if (++idle % 2000 === 0) await new Promise(r => setTimeout(r, 0));
+      if (idle > 30000) { console.warn("stuck at", E.where()); E.stuck = E.where(); return "end"; }
+      const f = stack[stack.length - 1];
+      if (f.w && f.i >= f.n.length) { if (ev(f.w)) { f.i = 0; continue; } stack.pop(); continue; }
+      if (f.i >= f.n.length) { stack.pop(); continue; }
+      const nd = f.n[f.i++];
+      (E.last = E.last || []).push(nd[0] + ":" + String(nd[1] || "").slice(0, 28) + "@" + (f.label || "-")); if (E.last.length > 24) E.last.shift();
+      switch (nd[0]) {
+        case "say": { idle = 0;
+          const c = S.chars[nd[1]] || { name: nd[1], dyn: false };
+          if (nd[2] && c.img) { const s = sprites[c.img]; if (s) { s.attrs = [nd[2]]; await ui.sprites(sprites, S, imgFor); } }
+          const name = c.dyn ? String(V[c.name] ?? "") : c.name;
+          if (E.slowcb && nd[1] === "m" && !P.monika_kill && P.missing.includes("monika")) { P.tried_skip = true; await ui.pause(2); throw sig("jump", "ch30_end"); }
+          E.stats.says++; E.save();
+          await ui.say(name, (c.quote ? "\u201c" : "") + interp(nd[3]) + (c.quote ? "\u201d" : ""));
+          break;
+        }
+        case "scene": sprites = {}; over = {}; await ui.scene(imgFor(nd[1].split(" ")) || { color: "#000" }, sprites, over); break;
+        case "show": {
+          const core = nd[1], tag = nd[4] || core[0], im = imgFor(core);
+          if (im && im.layers) {
+            const s = sprites[tag] || (sprites[tag] = { x: .5, attrs: [], z: nd[3] });
+            if (core.length > 1) s.attrs = core.slice(1); if (nd[2] && posX(nd[2]) != null) s.x = posX(nd[2]); s.z = nd[3];
+            await ui.sprites(sprites, S, imgFor);
+          } else if (im && tag === "bg") await ui.scene(im, sprites, over, true);
+          else if (im) { over[nd[4] || core.join(" ")] = Object.assign({}, im, { z: nd[3], p: Object.assign({}, im.p || {}, (S.transforms || {})[nd[2]] || {}, nd[5] || {}) }); await ui.overlay(over); }
+          break;
+        }
+        case "hide": delete sprites[nd[1]]; for (const k of Object.keys(over)) if (k.split(" ")[0] === nd[1]) delete over[k]; await ui.sprites(sprites, S, imgFor); await ui.overlay(over); break;
+        case "play": { let pf = S.audio[nd[2]]; if (!pf) pf = (nd[2].match(/(?:bgm|sfx)\/[^"<>]+?\.(?:ogg|mp3|wav)/) || [])[0]; if (pf) pf = pf.replace(/<[^>]*>/g, ""); if (pf && pf.includes("/")) ui.play(nd[1], pf); break; }
+        case "stop": ui.stop(nd[1]); break;
+        case "pause": idle = 0; await ui.pause(nd[1]); break;
+        case "py": if (nd[1].includes("slow_nodismiss")) E.slowcb = true; try { mk(nd[1])(V, R); } catch (e) { if (e && e.sig) throw e; } break;
+        case "if": for (const [c, b] of nd[1]) if (ev(c)) { stack.push({ n: b, i: 0 }); break; } break;
+        case "while": if (ev(nd[1])) { f.i--; stack.push({ n: nd[2], i: 0, w: nd[1] }); f.i++; } break;
+        case "menu": { idle = 0;
+          const opts = nd[2].filter(o => !o[1] || ev(o[1]));
+          if (!opts.length) break;
+          const k = await ui.menu(nd[1] ? interp(nd[1][3]) : "", opts.map(o => interp(o[0])));
+          stack.push({ n: opts[k][2], i: 0 }); break;
+        }
+        case "jump": throw sig("jump", nd[1]);
+        case "call":
+          if (nd[1] === "poem") { const w = await ui.poem(); const ch = V.chapter | 0; V.poemwinner[ch] = w; Vt[w[0] + "_appeal"]++; Vt[w[0] + "_poemappeal"][ch] = 1; break; }
+          pushLabel(nd[1], true); break;
+        case "calle": { const nm = ev(nd[1]); if (nm) pushLabel(String(nm), true); break; }
+        case "ret": while (stack.length && !stack.pop().call); break;
+      }
+    }
+    return "end";
+  }
+}
+if (false && typeof module !== "undefined") module.exports = Engine;
+
+const $=id=>document.getElementById(id), A="assets/";
+function fit(){const W=innerWidth,H=innerHeight,st=$("stage").style;
+ if(H>W){const s=Math.min(H/1280,W/720);st.transform="translate("+(720*s+(W-720*s)/2)+"px,"+((H-1280*s)/2)+"px) rotate(90deg) scale("+s+")";st.left="0";st.top="0"}
+ else{const s=Math.min(W/1280,H/720);st.transform="scale("+s+")";st.left=(W-1280*s)/2+"px";st.top=(H-720*s)/2+"px"}}
+addEventListener("orientationchange",()=>setTimeout(fit,150));
+addEventListener("resize",fit);fit();
+let story,eng,pending=null,skip=false,chan={};
+const adv=()=>{if(pending){const f=pending;pending=null;f()}};
+addEventListener("keydown",e=>{if(e.target.tagName==="INPUT")return;if(["Space","Enter","ArrowRight"].includes(e.code)){e.preventDefault();adv()}if(e.key==="Control"){skip=!skip;$("skip").textContent="[ skip: "+(skip?"on":"off")+" ]"}});
+$("stage").addEventListener("click",e=>{if(e.target.closest("#menu,#cm,#skip,#dlg,#mm,#gate,#sp,#end"))return;adv()});
+$("skip").onclick=()=>{skip=!skip;$("skip").textContent="[ skip: "+(skip?"on":"off")+" ]"};
+const wait=()=>new Promise(r=>{pending=r;if(skip)setTimeout(adv,25)});
+const pick=(prompt,opts)=>new Promise(r=>{const m=$("menu");m.innerHTML="";if(prompt){const p=document.createElement("p");p.textContent=prompt;m.appendChild(p)}
+ opts.forEach((o,i)=>{const d=document.createElement("div");d.textContent=o;d.onclick=()=>{m.style.display="none";r(i)};m.appendChild(d)});m.style.display="flex"});
+function setBg(im){const b=$("bg");b.style.background="";if(im.color)b.style.background=im.color.slice(0,7);else if(im.file){b.style.backgroundImage="url('"+A+im.file+"')";b.style.backgroundSize="cover"}}
+const _ld={};const ld=f=>_ld[f]||(_ld[f]=new Promise(r=>{const i=new Image();i.onload=()=>{(i.decode?i.decode():Promise.resolve()).then(()=>r(),()=>r())};i.onerror=()=>r();i.src=A+f;setTimeout(r,4000)}));
+const ui={
+ say:async(n,t)=>{$("box").style.display="block";$("nm").style.display=n?"block":"none";$("nm").textContent=n;$("tx").textContent=t;await wait()},
+ async scene(im,sp,ov){$("box").style.display="none";if(im.file)await ld(im.file);setBg(im);$("spr").innerHTML="";$("ov").innerHTML=""},
+ async sprites(sp,S,imgFor){$("box").style.display="none";const c=document.createElement("div");c.style.cssText="position:absolute;inset:0";const fs=[];Object.entries(sp).sort((a,b)=>a[1].z-b[1].z).forEach(([tag,s])=>{const im=imgFor([tag,...s.attrs]);if(!im||!im.layers)return;
+  const d=document.createElement("div");d.className="sp";d.style.left=(s.x*1280-384)+"px";const i=document.createElement("div");
+  im.layers.forEach(([x,y,f])=>{fs.push(ld(f));const g=document.createElement("img");g.src=A+f;g.style.left=x+"px";g.style.top=y+"px";i.appendChild(g)});d.appendChild(i);c.appendChild(d)});await Promise.all(fs);$("spr").replaceChildren(...c.childNodes)},
+ async overlay(ov){$("box").style.display="none";const c=document.createElement("div");await Promise.all(Object.values(ov).filter(i=>i.file).map(i=>ld(i.file)));Object.values(ov).sort((a,b)=>(a.z||1)-(b.z||1)).forEach(im=>{const p=im.p||{};
+  if(im.file){const al=p.xalign!=null?p.xalign:(p.xcenter!=null?.5:0),bl=p.yalign!=null?p.yalign:(p.ycenter!=null?.5:0);
+   const w=document.createElement("div");w.style.cssText="position:absolute;width:0;height:0;left:"+(p.xalign!=null?al*1280:(p.xcenter!=null?p.xcenter:0))+"px;top:"+(p.yalign!=null?bl*720:(p.ycenter!=null?p.ycenter:0))+"px";
+   const g=document.createElement("img");g.src=A+im.file;g.style.cssText="position:absolute;left:0;top:0;max-width:none;object-fit:fill;transform-origin:"+al*100+"% "+bl*100+"%;transform:translate("+(-al*100)+"%,"+(-bl*100)+"%) scale("+(p.zoom||1)+");opacity:"+(p.alpha!=null?p.alpha:1);
+   w.appendChild(g);c.appendChild(w)}
+  else if(im.text){const d=document.createElement("div");d.textContent=im.text;d.style.cssText="position:absolute;left:0;top:0;color:#fff;font:"+(im.size||28)+"px Aller,sans-serif;padding:8px";c.appendChild(d)}
+  else if(im.color){const d=document.createElement("div");d.style.cssText="position:absolute;inset:0;background:"+im.color.slice(0,7)+";opacity:"+(im.color.length>7?parseInt(im.color.slice(7),16)/255:1);c.appendChild(d)}});$("ov").replaceChildren(...c.childNodes)},
+ play(ch,f){if(!f)return;ui.stop(ch);const a=new Audio(A+f);a.loop=ch==="music";a.play().catch(()=>{});chan[ch]=a},
+ stop(ch){if(chan[ch]){chan[ch].pause();chan[ch]=null}},
+ pause:t=>($("box").style.display="none",0)||t>0?new Promise(r=>setTimeout(r,skip?20:t*1000)):wait(),
+ menu:async(p,o)=>pick(p,o),
+ poem:async()=>{$("box").style.display="none";const i=await pick("Poem time! Who do you write this one for?",["Sayori","Natsuki","Yuri"]);return["sayori","natsuki","yuri"][i]},
+ chars(){const m=eng.P.missing,c=$("cm");if(!c.dataset.open){c.innerHTML="[ characters/ ]";return}
+  c.innerHTML="[ close ]"+CH.map(n=>m.includes(n)?`<span class="gone" data-n="${n}">${n}.chr (deleted) [ restore ]</span>`:`<span data-n="${n}">${n}.chr [ delete ]</span>`).join("")+(fsOK?(chdir?'<span data-act="unlink">folder linked [ unlink ]</span>':'<span data-act="link">[ link real characters/ folder ]</span>'):"")}
+};
+$("cm").onclick=e=>{const t=e.target.dataset||{};if(t.act==="link"){linkDir();return}if(t.act==="unlink"){chdir=null;idb("del","dir");ui.chars();return}const n=t.n;if(n){eng.P.missing.includes(n)?eng.fns.restore_char(n):eng.fns.delete_character(n)}else{$("cm").dataset.open=$("cm").dataset.open?"":"1"}ui.chars()};
+const CH=["monika","sayori","natsuki","yuri"],fsOK=!!window.showDirectoryPicker;let chdir=null,fsq=Promise.resolve(),fsPending=0;
+const enq=f=>{fsPending++;fsq=fsq.then(f).catch(()=>{}).then(()=>{fsPending--});return fsq};
+const idb=(m,k,v)=>new Promise(r=>{try{const q=indexedDB.open("ddlc_fs",1);q.onupgradeneeded=()=>q.result.createObjectStore("h");q.onerror=()=>r();q.onsuccess=()=>{const s=q.result.transaction("h",m==="get"?"readonly":"readwrite").objectStore("h");const x=m==="get"?s.get(k):m==="put"?s.put(v,k):s.delete(k);x.onsuccess=()=>r(x.result);x.onerror=()=>r()}}catch(e){r()}});
+const putChr=n=>chdir&&enq(async()=>{const h=await chdir.getFileHandle(n+".chr",{create:true});const w=await h.createWritable();await w.write("This is "+n+"'s character file.");await w.close()});
+const rmChr=n=>chdir&&enq(()=>chdir.removeEntry(n+".chr"));
+async function syncDir(){if(!chdir||fsPending)return;try{const have=new Set();for await(const k of chdir.keys())have.add(k);const miss=CH.filter(c=>!have.has(c+".chr")),cur=eng.P.missing;if(miss.slice().sort().join()!==cur.slice().sort().join()){cur.length=0;miss.forEach(x=>cur.push(x));eng.save();ui.chars()}}catch(e){chdir=null;ui.chars()}}
+async function linkDir(){try{let h=await showDirectoryPicker({mode:"readwrite"});try{h=await h.getDirectoryHandle("characters")}catch(e){}chdir=h;idb("put","dir",h);
+ let any=false;for await(const k of h.keys())if(/\.chr$/.test(k))any=true;
+ if(!any)for(const n of CH)if(!eng.P.missing.includes(n))putChr(n);
+ await fsq;await syncDir();ui.chars()}catch(e){}}
+async function restoreDir(){if(!fsOK)return;try{const h=await idb("get","dir");if(h&&(await h.queryPermission({mode:"readwrite"})==="granted"||await h.requestPermission({mode:"readwrite"})==="granted")){chdir=h;await syncDir();ui.chars()}}catch(e){}}
+story=window.STORY;eng=new Engine(story,ui,localStorage);
+const F=eng.fns,d0=F.delete_character,r0=F.restore_char,a0=F.restore_all_characters;
+F.delete_character=n=>{d0(n);rmChr(n)};F.restore_char=n=>{r0(n);putChr(n)};F.restore_all_characters=()=>{a0();CH.forEach(putChr)};
+setInterval(syncDir,1000);addEventListener("focus",syncDir);ui.chars();
+
+const sleep=ms=>new Promise(r=>{const t=setTimeout(r,skipSp?0:ms);skipRes=()=>{clearTimeout(t);r()}});
+let skipSp=false,skipRes=null;
+const dlg=(msg,btns,input)=>new Promise(r=>{$("dm").textContent=msg;const i=$("di");i.style.display=input?"block":"none";i.value=eng.P.playername||"";const row=$("db");row.innerHTML="";
+ btns.forEach(t=>{const d=document.createElement("div");d.className="btn";d.textContent=t;d.onclick=()=>{$("dlg").style.display="none";r(input&&t==="OK"?i.value.trim():t)};row.appendChild(d)});
+ $("dlg").style.display="flex";if(input)i.focus();i.onkeydown=e=>{if(e.key==="Enter")row.firstChild.click()}});
+const MSGS=["You are my sunshine,\nMy only sunshine","I missed you.","Play with me","It's just a game, mostly.","This game is not suitable for children\nor those who are easily disturbed?","sdfasdklfgsdfgsgoinrfoenlvbd","null","I have granted kids to hell","PM died for this.","It was only partially your fault.","This game is not suitable for children\nor those who are easily dismembered.","Don't forget to backup Monika's character file."];
+function art(id,file,w,h,xc,yc,z){const e=$(id);e.innerHTML="";const g=document.createElement("img");g.src=A+file;const W=w*z,H=h*z;g.style.cssText="position:absolute;left:"+(xc-W/2)+"px;top:"+(yc-H/2)+"px;width:"+W+"px;height:"+H+"px";e.appendChild(g);
+ const xo=(740-xc)*z*.5,yo=1200*z/ (z||1)*0+1200*z;
+ g.style.translate=xo+"px 0";g.style.scale=".75";g.style.transform="translateY("+yo+"px)";
+ g.animate([{transform:"translateY("+yo+"px)"},{transform:"translateY(0)"}],{delay:1000,duration:1750,easing:"ease",fill:"both"});
+ g.animate([{translate:xo+"px 0",scale:.75},{translate:"0 0",scale:1}],{delay:1750,duration:1500,easing:"ease",fill:"both"})}
+function buildMenu(){$("stage").classList.add("menu");const pt=eng.P.playthrough|0;$("mm").style.display="block";
+ $("mbg").animate([{transform:"translate(0,0)"},{transform:"translate(-100px,-100px)"}],{duration:3000,iterations:Infinity});
+ $("mbg").parentNode.insertBefore(Object.assign(document.createElement("div"),{id:"mbgw"}),$("mbg"));const w=$("mbgw");w.className="a";w.style.cssText="inset:0;overflow:hidden";w.appendChild($("mbg"));
+ w.animate([{transform:"translateY(0)"},{transform:"translateY(-500px)"}],{delay:650,duration:2500,easing:"cubic-bezier(.65,0,.35,1)",fill:"both"});
+ art("ay","gui/menu_art_y.png",481,1080,600,335,.60);art("an","gui/menu_art_n.png",400,1080,750,385,.58);
+ art("as",pt==1||pt==2?"gui/menu_art_s_break.png":"gui/menu_art_s.png",pt==1||pt==2?602:411,1080,510,500,.68);
+ $("am").innerHTML="";if(pt!=4)art("am","gui/menu_art_m.png",602,1080,1000,640,1.0);
+ const lg=$("logo");lg.innerHTML='<img src="'+A+'gui/logo.png" style="position:absolute;left:'+(240-154)+'px;top:'+(120-154)+'px;width:307px;height:307px">';
+ lg.firstChild.animate([{transform:"translateY(-300px)"},{transform:"translateY(0)",offset:.55},{transform:"translateY(-60px)",offset:.7},{transform:"translateY(0)",offset:.85},{transform:"translateY(-14px)",offset:.93},{transform:"translateY(0)"}],{delay:1925,duration:1500,fill:"both"});
+ $("mnav").animate([{transform:"translateX(-500px)"},{transform:"translateX(0)"}],{delay:1500,duration:1000,easing:"cubic-bezier(.9,0,.9,.3)",fill:"both"}).effect.updateTiming({easing:"cubic-bezier(.2,.8,.2,1)"});
+ $("mfade").animate([{opacity:1},{opacity:0,offset:.25},{opacity:0,offset:.83},{opacity:.4,offset:.831},{opacity:0}],{duration:3000,fill:"forwards"});
+ setTimeout(()=>{for(let i=0;i<40;i++){const p=document.createElement("img");p.src=A+"gui/menu_particle.png";p.style.cssText="position:absolute;left:224px;top:104px;pointer-events:none";$("pt").appendChild(p);const a=Math.random()*6.283,d=40+Math.random()*130;
+  p.animate([{transform:"translate(0,0)",opacity:1},{transform:"translate("+Math.cos(a)*d+"px,"+Math.sin(a)*d+"px)",opacity:0}],{duration:2000,easing:"ease-out",fill:"forwards"}).onfinish=()=>p.remove()}},2481);
+ const bt=$("mbtns");bt.innerHTML="";
+ const add=(t,f)=>{const d=document.createElement("div");d.textContent=t;d.onclick=f;bt.appendChild(d)};
+ add(pt==1?"\u0154\u0157\u00f1\u012e\u00bc\u00bb\u0167\u00fe\u0140\u00c2\u017b\u0155\u011b\u014d\u00ec\u00ab":"New Game",async()=>{
+  if(!eng.P.playername){const n=await dlg("Please enter your name",["OK"],true);if(!n)return;eng.P.playername=n;eng.save()}
+  $("mm").style.display="none";$("stage").classList.remove("menu");ui.stop("music");eng.start(eng.resumeLabel()).then(()=>{eng.save();$("end").style.display="flex"})});
+ add("Load Game",()=>dlg("There are no saved games. Your progress is saved automatically in this browser.",["OK"]));
+ add("Settings",async()=>{const r=await dlg("Settings\nMusic volume is set in your device. Erase all progress and start over?",["Erase everything","Close"]);if(r==="Erase everything"&&await dlg("This deletes your name, progress and the characters/ folder state.",["Yes, erase","Cancel"])==="Yes, erase"){localStorage.removeItem("ddlc_p");location.reload()}});
+ add("Help",()=>dlg("Tap, click, Space or Enter to advance. [ skip ] fast-forwards. [ characters/ ] lets you delete or restore each character file. In Chrome or Edge you can also link your real characters folder from that panel, so deleting monika.chr there works too.",["OK"]));
+ add("Quit",()=>{$("mm").style.display="none";$("stage").classList.remove("menu");ui.stop("music");$("end").style.display="flex"})}
+async function boot(){$("gate").style.display="none";const sp=$("sp"),s1=$("s1"),wt=$("wt");
+ if(!eng.P.first_run){sp.style.display="block";await sleep(500);sp.style.display="none";ui.scene({file:"bg/warning.png"},{},{});await sleep(1000);
+  await ui.say("","This game is not suitable for children or those who are easily disturbed.");
+  await ui.say("","Individuals suffering from anxiety or depression may not have a safe experience playing this game. For content warnings, please visit: http://ddlc.moe/warning.html");
+  $("box").style.display="none";await pick("By playing Doki Doki Literature Club, you agree that you are at least 13 years of age, and you consent to your exposure of highly disturbing content.",["I agree."]);
+  eng.P.first_run=true;eng.save();ui.scene({file:"bg/warning2.png"},{},{});await sleep(1500);$("bg").style.background="#000"}
+ sp.style.display="block";skipSp=false;ui.play("music",story.audio.t1);addEventListener("pointerdown",()=>{skipSp=true;skipRes&&skipRes()},{once:true});
+ await sleep(500);s1.style.opacity=1;await sleep(2500);s1.style.opacity=0;await sleep(500);
+ wt.textContent=(eng.P.playthrough==2&&Math.random()<.25)?MSGS[Math.floor(Math.random()*MSGS.length)]:"This game is not suitable for children\nor those who are easily disturbed.";
+ wt.style.opacity=1;await sleep(2000);wt.style.opacity=0;await sleep(500);sp.style.display="none";if(eng.P.autoload&&story.labels[eng.P.autoload]&&eng.P.playername){ui.stop("music");eng.start(eng.resumeLabel()).then(()=>{eng.save();$("end").style.display="flex"})}else buildMenu()}
+$("gate").onclick=()=>{if(!eng)return;restoreDir();boot()};
+</script></body></html>
